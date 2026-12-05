@@ -29,5 +29,5 @@ class Quit(Skill):
         return "I'll shut myself down."
 
     def run(self, args):
-        threading.Timer(2.5, self.on_quit).start()     # veda cümlesini söyleyebilsin
+        threading.Timer(2.5, self.on_quit).start()     # let it finish the goodbye
         return Result(True, "Goodbye.")

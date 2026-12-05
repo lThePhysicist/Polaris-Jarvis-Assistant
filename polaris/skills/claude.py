@@ -27,7 +27,7 @@ class AskClaude(Skill):
         msg = (args.get("message") or "").strip()
         if not msg:
             return Result(False, "What should I say to Claude?")
-        self.on_stage(False)                                   # tam ekran sahne Claude'u örtmesin
+        self.on_stage(False)                                   # don't let the full-screen stage cover Claude
         time.sleep(0.6)
         hwnd = self._find()
         if not hwnd:
@@ -40,7 +40,7 @@ class AskClaude(Skill):
                 hwnd = self._find()
                 if hwnd:
                     break
-            time.sleep(1.5)                                    # arayüzün hazır olmasını bekle
+            time.sleep(1.5)                                    # wait for the UI to be ready
         if not hwnd:
             return Result(False, "Claude didn't open in time.")
         if not winutil.focus(hwnd):

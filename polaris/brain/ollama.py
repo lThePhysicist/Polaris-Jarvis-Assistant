@@ -72,7 +72,7 @@ class OllamaBrain:
             plan = self._ask_llm(text)
             if plan is not None:
                 return plan
-        if _QUESTION.match(text) and len(text.split()) >= 4:        # model yoksa: web aramasıyla cevapla
+        if _QUESTION.match(text) and len(text.split()) >= 4:        # no model: answer with a web search
             return Plan(actions=[Action("research.quick", {"topic": text.strip(" ?!.,")})])
         return None
 
@@ -92,7 +92,7 @@ class OllamaBrain:
         from polaris.core import intents
         system += intents.few_shot(text)
         msgs = [{"role": "system", "content": system}]
-        for u, a in ctx.history[-3:]:                                # son konuşmalar: bağlam kopmasın
+        for u, a in ctx.history[-3:]:                                # recent turns, to keep context
             msgs.append({"role": "user", "content": u})
             msgs.append({"role": "assistant", "content": json.dumps({"say": a, "actions": [], "topic": ctx.topic or ""})})
         msgs.append({"role": "user", "content": text})

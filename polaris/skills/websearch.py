@@ -110,7 +110,7 @@ def arxiv(topic, n=4):
         log.warning("arxiv başarısız: %s", e)
         return []
 
-# ---------- görseller: Python indirir, küçültür, data URI olarak karta gömer ----------
+# ---------- images: Python downloads, shrinks and embeds them in the card as data URIs ----------
 def inline_image(url, max_w=560):
     try:
         if url.startswith("//"):

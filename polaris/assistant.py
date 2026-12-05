@@ -42,7 +42,7 @@ _REQUEST = re.compile(
     r"remember|maximize|snap|minimize|give|display|locate|elaborate|example|examples|zoom|closer|further|wider|"
     r"pan|move|scroll|click|fly|watch|live|cameras?|webcams?|resume|unpause|continue|previous|louder|quieter|lock|"
     r"battery|route|navigate|directions|nearest|drive|walk|make|create|build|scan)\b", re.I)
-# Konuşma penceresi açıkken kelimesiz devam cümleleri
+# Follow-up phrases without the wake word while the conversation window is open
 _FOLLOWUP = re.compile(r"^\s*(?:tell\s+me\s+more|more|go\s+deeper|read\s+more|next|previous|back|again|repeat|"
                        r"open\s+the|show\s+the|and\s+the|what\s+about|i\s+said|i\s+meant|for\s+example|why|"
                        r"in\s+more\s+detail|zoom|closer|further|wider|move\s+(?:north|south|east|west|left|right|up|down)|"
@@ -50,7 +50,7 @@ _FOLLOWUP = re.compile(r"^\s*(?:tell\s+me\s+more|more|go\s+deeper|read\s+more|ne
 _SHORT_CMDS = {"pause", "stop", "mute", "play", "next", "previous", "skip", "screenshot", "unmute", "resume",
                "unpause", "continue", "louder", "quieter", "battery",
                "zoom", "closer", "further", "wider", "scroll", "click"}
-# Dışarıda pencere açan/ekranı kullanan beceriler: sahne bunları örtmesin diye önce gizlenir
+# Skills that open windows / use the screen: the stage hides first so it doesn't cover them
 _EXTERNAL = {"apps.open", "web.open_url", "web.youtube_search", "web.google_search", "web.youtube_play",
              "ui.open_item", "files.open", "hand3d.launch", "pointer.scroll", "pointer.click", "nav.open"}
 
@@ -121,7 +121,7 @@ class Assistant:
         bus.on(SpeechStarted, self._on_speech_started)
         bus.on(WakeDetected, self._on_wake)
 
-    # ---------- dışarıdan (thread-güvenli) ----------
+    # ---------- external (thread-safe) ----------
     def post_arm(self):
         self.inbox.put(("arm", None))
 
@@ -312,7 +312,7 @@ class Assistant:
                 self.set_state("idle")
             learn_mem.consolidate_async()             # conversation over: distill what is worth remembering
 
-    # ---------- ana döngü ----------
+    # ---------- main loop ----------
     def run(self):
         try:
             self._boot()
@@ -477,7 +477,7 @@ class Assistant:
             return
         self._run_command(cmd, addressed)
 
-    # ---------- komut akışı ----------
+    # ---------- command flow ----------
     def _run_command(self, cmd, addressed=True):
         if _is_stop(cmd) and time.time() - self._barge_t < 15:
             self.set_state("idle")
@@ -553,7 +553,7 @@ class Assistant:
                     self.say("Okay, cancelled.")
                     return
             self.set_state("thinking")
-            if act.skill in _EXTERNAL and self.hide_stage:       # tam ekran sahne açılan pencereyi örtmesin
+            if act.skill in _EXTERNAL and self.hide_stage:       # don't let the full-screen stage cover the new window
                 self.hide_stage()
                 time.sleep(0.35)
             if getattr(skill, "slow", False):
@@ -660,7 +660,7 @@ class Assistant:
             self.inbox.put(item)
         return result
 
-    # ---------- konuşma ----------
+    # ---------- speech ----------
     @staticmethod
     def _chunks(text, first=110, limit=220):
         parts = re.split(r"(?<=[.!?])\s+", text.strip())

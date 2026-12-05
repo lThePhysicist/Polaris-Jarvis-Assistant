@@ -23,7 +23,7 @@ def _find(query, n=8):
         log.warning("video araması başarısız: %s", e)
     if len(out) >= 3:
         return out
-    try:                                                   # yedek: arama sayfasındaki video kimlikleri
+    try:                                                   # fallback: video IDs from the results page
         req = urllib.request.Request("https://www.youtube.com/results?search_query=" + urllib.parse.quote(query),
                                      headers={"User-Agent": _UA, "Accept-Language": "en-US,en;q=0.9"})
         html = urllib.request.urlopen(req, timeout=8).read().decode("utf-8", "ignore")

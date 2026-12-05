@@ -5,24 +5,24 @@ from dataclasses import dataclass
 class Config:
     # --- Kimlik ---
     NAME: str = "Jarvis"
-    WAKE_WORD: str = "jarvis"         # Whisper tabanlı yedek uyandırma: metinde bu kelime (ve yanlış duyulan hâlleri) aranır
+    WAKE_WORD: str = "jarvis"         # Whisper fallback wake: look for this word (and its mishearings) in the text
     LANGUAGE: str = "en"
     HINT_IGNORED: bool = True
     HEADPHONES: bool = False
     BARGE_IN: bool = True
     BARGE_FACTOR: float = 2.2
 
-    # --- Uyandırma ("Hey Jarvis") ---
-    WAKE_ENGINE: str = "openwakeword" # openwakeword = anında | whisper = sadece metinden (geri dönüş)
+    # --- Wake ("Hey Jarvis") ---
+    WAKE_ENGINE: str = "openwakeword" # openwakeword = instant | whisper = text only (fallback)
     WAKE_MODEL: str = "hey_jarvis"
-    WAKE_THRESHOLD: float = 0.30      # yanlış tetikleniyorsa 0.55, duymuyorsa 0.3
+    WAKE_THRESHOLD: float = 0.30      # 0.55 if it triggers falsely, 0.3 if it doesn't hear you
     WAKE_CHIME: bool = True
-    WAKE_LOG_SCORES: bool = True      # duyduğu skorları log'a yaz (ayar için)
+    WAKE_LOG_SCORES: bool = True      # log the scores it hears (for tuning)
     DUCK_ON_WAKE: bool = True         # lower music (Spotify/YouTube) while you speak a command
     DUCK_STEPS: int = 12              # 2% per step -> 24% quieter
     DUCK_TIMEOUT: float = 9.0         # restore volume if no command follows
 
-    # --- Konuşma tanıma (Whisper, yerel) ---
+    # --- Speech recognition (Whisper, local) ---
     STT_MODEL: str = "small.en"         # much better than distil-small on short words (pause, next...)
     STT_DEVICE: str = "cuda"
     STT_COMPUTE: str = "int8_float16"
@@ -30,7 +30,7 @@ class Config:
     STT_PROMPT: str = "Jarvis."    # do NOT list commands here: Whisper hallucinates prompt words on music/noise
     VOCAB_FILE: str = ""
 
-    # --- Mikrofon / ses algılama ---
+    # --- Microphone / voice detection ---
     MIC_DEVICE: int | None = None
     VAD_MIN_RMS: float = 0.006
     VAD_FACTOR: float = 2.5
@@ -42,7 +42,7 @@ class Config:
     MAX_UTTERANCE: float = 12.0
     MUTE_AFTER_SPEECH: float = 0.2
 
-    # --- Davranış ---
+    # --- Behaviour ---
     AWAKE_WINDOW: float = 45.0          # after "Hey Jarvis": keep taking commands without the wake word (renewed after each one)
     CONFIRM_MODE: str = "risky"
     CONFIRM_TIMEOUT: float = 12.0
@@ -55,7 +55,7 @@ class Config:
     SPOTIFY_CLIENT_ID: str = ""       # see polaris/spotify.py for the 2-minute setup
     PRIVATE_MODE: bool = False        # True: start with all internet blocked (say 'privacy mode off' to allow)
 
-    # --- Ses çıkışı ---
+    # --- Audio output ---
     SAPI_VOICE_HINTS: tuple = ("zira", "david", "en-us", "gmw/en", "english")   # Linux fallback = espeak-ng en-us
     SAPI_RATE: int = 195
     PIPER_EXE: str = os.path.expanduser("~/Projects/polaris/.venv/bin/piper")   # pip: piper-tts (Windows: piper\\piper\\piper.exe)
@@ -83,14 +83,14 @@ class Config:
     HAND3D_DIR: str = os.path.expanduser("~/Projects/hand3d")
     HAND3D_PYTHON: str = os.path.expanduser("~/Projects/hand3d/.venv/bin/python")
 
-    # --- Kısayollar ---
+    # --- Hotkeys ---
     HOTKEY_LISTEN: str = "<ctrl>+<shift>+<f8>"
     HOTKEY_YES: str = "<ctrl>+<shift>+<f9>"
     HOTKEY_NO: str = "<ctrl>+<shift>+<f10>"
     HOTKEY_STOP: str = "<ctrl>+<shift>+<f11>"
     HOTKEY_QUIT: str = "<ctrl>+<shift>+<f12>"
 
-    # --- Küçük köşe penceresi ---
+    # --- Small corner window ---
     UI_WIDTH: int = 440
     UI_HEIGHT: int = 110
     UI_OPACITY: float = 0.45          # background/orb opacity (text stays readable)

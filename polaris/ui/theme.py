@@ -1,4 +1,4 @@
-# Durum -> (R, G, B). Tüm renkler tek yerde.
+# State -> (R, G, B). All colours in one place.
 COLORS = {
     "idle": (0, 170, 255),
     "listening": (60, 255, 210),

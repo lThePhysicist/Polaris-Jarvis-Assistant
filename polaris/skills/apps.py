@@ -30,8 +30,8 @@ SITES = {
 
 _BROWSER_WORDS = {"browser", "web browser", "internet", "internet browser", "default browser", "web"}
 
-# İngilizce ad -> denenecekler. Windows Türkçe ise Başlat menüsü adları Türkçedir ("Hesap Makinesi").
-# "exe:" / "uri:" ile başlayanlar sadece bu listedeki güvenli sistem programlarıdır.
+# English name -> candidates. On Turkish Windows, Start menu names are Turkish ("Hesap Makinesi").
+# Entries starting with "exe:" / "uri:" are only the safe system programs in this list.
 APP_ALIASES = {
     "calculator": ["Hesap Makinesi", "Calculator", "exe:calc.exe"],
     "calc": ["Hesap Makinesi", "Calculator", "exe:calc.exe"],
@@ -59,7 +59,7 @@ APP_ALIASES = {
     "code": ["Visual Studio Code"],
 }
 
-# Konuşulan ad -> işlem adları (boşluksuz, küçük harf). "H/age" gibi sık yanlış duymalar dahil.
+# Spoken name -> process names (no spaces, lower case). Includes common mishearings like "H/age".
 _BROWSER_NAMES = ["msedge", "chrome", "firefox", "brave", "opera", "vivaldi"]
 ALIASES = {
     "edge": ["msedge"], "microsoftedge": ["msedge"], "h": ["msedge"], "age": ["msedge"],
@@ -78,7 +78,7 @@ ALIASES = {
 }
 ALIASES["calculator"] = ALIASES["calculator"] + ["gnome-calculator"]
 
-# Asla kapatılmayacak süreçler (sistem, geliştirme ortamı, asistanın kendisi)
+# Processes that are never closed (system, dev tools, the assistant itself)
 _PROTECTED = {"explorer", "system", "svchost", "csrss", "wininit", "winlogon", "lsass", "services", "smss",
               "dwm", "python", "pythonw", "powershell", "pwsh", "cmd", "conhost", "code", "windowsterminal",
               "searchhost", "startmenuexperiencehost", "shellexperiencehost", "ollama", "ollamaapp",
@@ -93,7 +93,7 @@ def _clean_name(name):
 class AppIndex:
     """Bilgisayardaki tüm uygulamalar (Başlat menüsü + Microsoft Store), PowerShell Get-StartApps ile arka planda çıkarılır."""
     def __init__(self):
-        self._apps = {}                       # sadeleştirilmiş ad -> (görünen ad, AppID)
+        self._apps = {}                       # simplified name -> (display name, AppID)
         self._ready = threading.Event()
         threading.Thread(target=self._build, daemon=True).start()
 
@@ -157,7 +157,7 @@ class AppIndex:
             return None
         if q in self._apps:
             return self._apps[q]
-        if len(q) < 3:                                   # "h", "ab" gibi kısa adlarda tahmin yok
+        if len(q) < 3:                                   # no guessing on short names like "h", "ab"
             return None
         cands = [k for k in self._apps if k.startswith(q) or q in k]
         if cands:
@@ -220,12 +220,12 @@ class OpenApp(Skill):
             except Exception:
                 pass
 
-        if key in _BROWSER_WORDS:                        # "open my browser" -> varsayılan tarayıcı
+        if key in _BROWSER_WORDS:                        # "open my browser" -> default browser
             if not webbrowser.open("about:blank"):
                 webbrowser.open("https://www.google.com")
             return Result(True, "Opening your browser.")
 
-        for alt in APP_ALIASES.get(key, []):             # bilinen sistem uygulamaları
+        for alt in APP_ALIASES.get(key, []):             # known system apps
             if alt.startswith(("exe:", "uri:")):
                 if not IS_WIN:                           # Windows-only system programs / URIs
                     continue
@@ -239,7 +239,7 @@ class OpenApp(Skill):
                 self._launch(hit[1])
                 return Result(True, f"Opening {hit[0]}.")
 
-        hit = self.index.match(name)                     # Başlat menüsündeki uygulamalar
+        hit = self.index.match(name)                     # apps in the Start menu
         if hit:
             self._launch(hit[1])
             return Result(True, f"Opening {hit[0]}.")
@@ -293,7 +293,7 @@ class CloseApp(Skill):
         wanted = ALIASES.get(key) or [key]
         me, procs = os.getpid(), {}
 
-        for p in psutil.process_iter(["name", "pid"]):          # 1) işlem adından
+        for p in psutil.process_iter(["name", "pid"]):          # 1) by process name
             try:
                 base = fold(os.path.splitext(p.info["name"] or "")[0]).replace(" ", "")
                 if p.info["pid"] == me or not base or base in _PROTECTED:
@@ -305,7 +305,7 @@ class CloseApp(Skill):
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
 
-        if not procs and len(key) >= 3:                          # 2) pencere başlığından (tarayıcılar hariç)
+        if not procs and len(key) >= 3:                          # 2) by window title (not browsers)
             for hwnd, title, pid in winutil.list_windows():
                 base = winutil.proc_base(pid)
                 if re.search(r"\b%s\b" % re.escape(q), fold(title)) and base not in winutil.BROWSERS and base not in _PROTECTED and pid != me:
@@ -331,7 +331,7 @@ class CloseApp(Skill):
                     continue
                 base = fold(os.path.splitext(p.name())[0]).replace(" ", "")
                 if base in winutil.BROWSERS:
-                    continue                                     # tarayıcı arka plan işlemlerine dokunma
+                    continue                                     # leave browser background processes alone
                 if any(pid == p.pid for _, _, pid in winutil.list_windows()):
                     pending += 1                                 # hâlâ pencere var: muhtemelen "kaydet?" soruyor
                 else:

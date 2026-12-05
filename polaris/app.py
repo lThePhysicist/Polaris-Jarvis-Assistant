@@ -1,6 +1,6 @@
 import os
 
-os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")      # HuggingFace uyarı gürültüsünü kapat
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")      # silence HuggingFace warning noise
 
 from polaris.core import doctor
 doctor.prepare_qt_env()                                   # Wayland -> Qt over XWayland (must be before Qt import)
@@ -14,7 +14,7 @@ import threading
 from PySide6.QtCore import QCoreApplication, QTimer, Qt
 from PySide6.QtWidgets import QApplication
 
-# QtWebEngine, QApplication'dan ÖNCE import edilmeli. Yüklenemezse tam ekran sahne devre dışı kalır.
+# QtWebEngine must be imported BEFORE QApplication. If it fails, the full-screen stage is disabled.
 _STAGE_ERR = None
 try:
     from polaris.ui.stage import StageWindow
@@ -127,7 +127,7 @@ def main():
     bridge.overlay_hide.connect(lambda h: overlay.hide() if h else (None if ctx.stage_visible else overlay.show()))
     from polaris.skills import scene as _scene
     _scene.HIDE_OVERLAY = bridge.overlay_hide.emit
-    tray = make_tray(qt, cfg.NAME, bridge.quit_requested.emit)       # referansı sakla
+    tray = make_tray(qt, cfg.NAME, bridge.quit_requested.emit)       # keep a reference
 
     stage = None
     if StageWindow is not None:

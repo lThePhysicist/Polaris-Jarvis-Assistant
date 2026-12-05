@@ -74,7 +74,7 @@ class STT:
         if device == "cpu":
             kw["cpu_threads"] = self.cfg.STT_THREADS or max(4, (os.cpu_count() or 8) // 2)
         try:
-            return self._WM(self.cfg.STT_MODEL, local_files_only=True, **kw)     # önbellekten, internetsiz
+            return self._WM(self.cfg.STT_MODEL, local_files_only=True, **kw)     # from cache, offline
         except Exception:
             log.info("model önbellekte yok ya da açılamadı, deneniyor (internet gerekebilir)...")
             return self._WM(self.cfg.STT_MODEL, **kw)

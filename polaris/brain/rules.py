@@ -28,19 +28,19 @@ _MEDIA = [
      r"|\b(?:go\s+)?back\s+to\s+the\s+(?:previous|last)\s+(?:song|track|video)\b", "prev"),
 ]
 
-# "can you open ...", "please open ...", "no, open ..." gibi nezaket/konuşma önekleri
+# polite/filler prefixes like "can you open ...", "please open ...", "no, open ..."
 _LEAD = re.compile(
     r"^\s*(?:(?:hey|ok|okay|so|um|uh|well|then|now|and|no|yes|yeah|oh|hmm)\s+)*"
     r"(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?"
     r"|i\s+(?:want|need)\s+you\s+to\s+|i\s+(?:would|d)\s+like\s+you\s+to\s+"
     r"|go\s+ahead\s+and\s+|let\s+s\s+)?(?:please\s+)?")
-# "... please", "... on my browser", "... online" gibi sondaki gereksiz kısımlar
+# trailing filler like "... please", "... on my browser", "... online"
 _TRAIL = re.compile(
     r"(?:\s+(?:please|now|online"
     r"|(?:on|in|using|with)\s+(?:the\s+|my\s+)?(?:browser|internet|web|google|chrome|edge)))+\s*$")
 # "... and read it to me", "... and tell me" => sonucu sesli oku
 _READ_TAIL = re.compile(r"\s+and\s+(?:read|tell|summari[sz]e)\b.*$|\s+(?:and\s+)?read\s+(?:it|them|that)(?:\s+to\s+me)?\s*$")
-# birleşik komutlar: "open X and Y", "open X, then Y"
+# compound commands: "open X and Y", "open X, then Y"
 _SPLIT = re.compile(r"\s*,?\s+(?:and\s+then|and|then)\s+", re.I)
 _VERB = re.compile(r"^\s*(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?(?:please\s+)?(open|launch|start|run|close)\b", re.I)
 
@@ -129,9 +129,9 @@ class RuleBrain:
         self.cfg = cfg
         self._uc_path = Path(cfg.USER_COMMANDS) if cfg.USER_COMMANDS else Path(__file__).resolve().parents[2] / "user_commands.json"
         self._uc, self._uc_mtime = {}, None
-        self._topic = None                      # son aranan/araştırılan konu
-        self._expect = None                     # "search": bir sonraki cümle arama metni
-        self._last = None                       # son açılan şey: ("tab", "YouTube") veya ("app", "spotify")
+        self._topic = None                      # last searched/researched topic
+        self._expect = None                     # "search": next sentence is the search text
+        self._last = None                       # last opened thing: ("tab", "YouTube") or ("app", "spotify")
 
     def _user_commands(self):
         """Dosya değiştiyse yeniden okur: yeniden başlatmadan düzenleyebilirsin."""
@@ -165,7 +165,7 @@ class RuleBrain:
             return Plan(actions=[Action("browser.close_tabs", {"match": val})])
         return Plan(actions=[Action("apps.close", {"name": val})])
 
-    # ---------- giriş noktaları ----------
+    # ---------- entry points ----------
     def understand(self, text, addressed=True):
         expect, self._expect = self._expect, None
         plan = self._parse(text)
@@ -178,7 +178,7 @@ class RuleBrain:
     def _parse(self, text):
         raw, f, _ = _clean(text.strip())
 
-        # "open YouTube and search for lofi" => doğrudan YouTube araması
+        # "open YouTube and search for lofi" => YouTube search directly
         m = re.match(r"^\s*open(?:\s+up)?\s+(?:the\s+)?(?P<site>youtube|google)\s+and\s+(?:then\s+)?"
                      r"(?:search|look\s+up|find|play|watch)(?:\s+for)?\s+(?P<q>.+?)\s*$", f)
         if m:
@@ -216,7 +216,7 @@ class RuleBrain:
     def _parse_one(self, text):
         raw, f, speak = _clean(text.strip())
 
-        # 0) kendi komutların
+        # 0) user-taught commands
         cmds = self._user_commands()
         if cmds:
             key = re.sub(r"^(?:run|start|activate|enable|launch|do)\s+", "", f).strip()
@@ -230,12 +230,12 @@ class RuleBrain:
         if re.search(r"^\s*(?:quit|exit)(?:\s+polaris)?\s*$|\bclose\s+yourself\b|\bshut\s+yourself\s+down\b|\bturn\s+yourself\s+off\b", f):
             return Plan(actions=[Action("system.quit")])
 
-        # hesap makinesi (modelsiz çalışır)
+        # calculator (works without a model)
         calc = _math(raw)
         if calc:
             return Plan(actions=[Action("math.calc", {"expression": calc[0], "label": calc[1]})])
 
-        # sadece "search" dedi: sonraki cümleyi arama metni al
+        # just "search": take the next sentence as the query
         if re.fullmatch(r"\s*(?:search|search\s+for|google|look\s+up|search\s+the\s+web)\s*", f):
             self._expect = "search"
             return Plan(say="What should I search for?")
@@ -252,7 +252,7 @@ class RuleBrain:
             return Plan(actions=[Action("write.document", {"topic": q, "kind": "spoken",
                                                            "research": "true", "output": "say"})])
 
-        # YouTube araması
+        # YouTube search
         for pat in (r"^\s*(?:search\s+)?youtube\s+for\s+(?P<q>.+?)\s*$",
                     r"^\s*(?:play|watch|find|look\s+for|look\s+up|search(?:\s+for)?)\s+(?P<q>.+?)\s+(?:on|in|at)\s+youtube\s*$",
                     r"^\s*(?:search|find)\s+(?:on\s+|in\s+)?youtube\s+(?P<q>.+?)\s*$"):
@@ -264,7 +264,7 @@ class RuleBrain:
                 self._topic, self._last = q, ("tab", "YouTube")
                 return Plan(actions=[Action("web.youtube_search", {"query": q})])
 
-        # Google / web araması
+        # Google / web search
         m = re.match(r"^\s*(?:google|search\s+(?:google\s+for|the\s+web\s+for|the\s+internet\s+for|online\s+for|for)|look\s+up|search)\s+(?P<q>.+?)\s*$", f)
         if m:
             q = self._resolve(_g(raw, m, "q"))
@@ -312,7 +312,7 @@ class RuleBrain:
                      r"\b(?:make|create|build)\s+(?:a|it|me\s+a)\s+(?:3\s*d|three\s*d|truly|tree\s*d)\s+mod(?:el|e)\b", f):
             return Plan(actions=[Action("face.scan")])
 
-        # hand3d görüntüleyici
+        # hand3d viewer
         if re.search(r"\b(?:open|start|launch|run)\s+(?:the\s+)?(?:hand\s*3\s*d|3\s*d\s+viewer|hand\s+viewer|viewer\s*$|model\s+viewer|hologram\s*$|the\s+hologram|hand\s+tracking)", f):
             return Plan(actions=[Action("hand3d.launch")])
 
@@ -322,7 +322,7 @@ class RuleBrain:
         if re.search(r"what\s+(?:s\s+|is\s+)?(?:the\s+)?(?:date|day)\b|\btoday\s+s\s+date", f):
             return Plan(actions=[Action("system.date")])
 
-        # ekran görüntüsü
+        # screenshot
         SHOT = r"(?:screen\s*shots?|screenshots?|sequence\s*shots?|screen\s+captures?)"   # "sequence shot" = misheard
         if re.search(r"\bwhere\s+(?:did|do|have)\s+you\s+(?:save|put|store|keep)\b.*\b" + SHOT, f) or \
                 re.search(r"\bwhere\s+(?:is|are)\s+(?:the|my|that)\s+" + SHOT, f):
@@ -347,7 +347,7 @@ class RuleBrain:
         if re.search(r"\bclose\s+(?:this\s+|the\s+)?(?:window|app|program)\s*$", f):
             return Plan(actions=[Action("desktop.hotkey", {"keys": "alt+f4"})])
 
-        # "close the YouTube pages/tabs/windows" => başlığında YouTube geçen tarayıcı sekmelerini kapat
+        # "close the YouTube pages/tabs/windows" => close browser tabs with YouTube in the title
         m = re.match(r"^\s*close\s+(?:all\s+)?(?:the\s+|my\s+|these\s+|those\s+)?(?P<x>.+?)\s+(?:pages?|tabs?|windows?)\s*$", f)
         if m:
             x = _g(raw, m, "x")
@@ -373,7 +373,7 @@ class RuleBrain:
                 return self._close_last()
             return Plan(actions=[Action("apps.close", {"name": name})])
 
-        # araştır / yaz
+        # research / write
         m = re.match(r"^\s*(?:research|look\s+into|find\s+out\s+about)\s+(?P<q>.+?)\s*$", f)
         if m:
             q = self._resolve(_g(raw, m, "q"))
@@ -390,12 +390,12 @@ class RuleBrain:
             return Plan(actions=[Action("write.document", {"topic": q, "kind": kind,
                                                            "research": research, "output": "file"})])
 
-        # dosya aç
+        # open a file
         m = re.match(r"^\s*open\s+(?:my\s+|the\s+)?(?P<q>.+?)\s+(?:file|folder|document)\s*$", f)
         if m:
             return Plan(actions=[Action("files.open", {"name": _g(raw, m, "q")})])
 
-        # uygulama / site aç (en genel kural, en sonda)
+        # open an app / site (most general rule, last)
         m = re.match(r"^\s*(?:open(?:\s+up)?|launch|start|run|go\s+to)\s+(?:the\s+)?(?P<app>.+?)\s*$", f)
         if m:
             target = _g(raw, m, "app")
@@ -403,7 +403,7 @@ class RuleBrain:
                 host = urlparse(target if "//" in target else "//" + target).hostname or target
                 self._last = ("tab", host.replace("www.", "").split(".")[0])
                 return Plan(actions=[Action("web.open_url", {"url": target})])
-            if len(target.split()) <= 4:                 # çok uzun "uygulama adı" büyük ihtimalle başka bir istek
+            if len(target.split()) <= 4:                 # a very long "app name" is probably a different request
                 self._last = ("app", target)
                 return Plan(actions=[Action("apps.open", {"name": target})])
             return None

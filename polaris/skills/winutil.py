@@ -79,7 +79,7 @@ if IS_WIN:
         """Pencereyi öne alır, gerçekten öne geldiyse True döner."""
         if _u.IsIconic(hwnd):
             _u.ShowWindow(hwnd, 9)
-        _u.keybd_event(0x12, 0, 0, 0)          # Alt tuşu: Windows'un ön plana alma kilidini aşar
+        _u.keybd_event(0x12, 0, 0, 0)          # Alt key: gets around Windows' foreground lock
         _u.keybd_event(0x12, 0, 2, 0)
         _u.SetForegroundWindow(hwnd)
         time.sleep(0.25)

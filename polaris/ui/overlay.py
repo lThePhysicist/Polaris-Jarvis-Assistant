@@ -75,7 +75,7 @@ class Overlay(QWidget):
         self._level += (target - self._level) * (0.35 if target > self._level else 0.12)
         self.update()
 
-    # ---- çizim ----
+    # ---- drawing ----
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -124,7 +124,7 @@ class Overlay(QWidget):
             p.setPen(QColor(255, 190, 80, 240))
             self._shadowed(p, body, _TEXT_FLAGS, self.confirm_text + "\n\n" + self._hint)
             return
-        shown = int((time.perf_counter() - self.say_t0) * 55)          # yazı yazılma efekti
+        shown = int((time.perf_counter() - self.say_t0) * 55)          # typewriter effect
         p.setPen(QColor(200, 245, 255, 235))
         cursor = "▌" if int(time.perf_counter() * 2) % 2 == 0 and shown < len(self.say_text) else ""
         self._shadowed(p, body, _TEXT_FLAGS, self.say_text[:shown] + cursor)

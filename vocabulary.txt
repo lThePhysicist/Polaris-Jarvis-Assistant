@@ -1,5 +1,5 @@
-# Her satıra bir özel isim yaz. Kaydedince yeniden başlatmadan geçerli olur.
-# Yanlış duyulan benzer kelimeler otomatik bunlara düzeltilir (ör. "blue mask" -> "Blue Mosque").
+# One proper noun per line. Takes effect on save, no restart.
+# Similar-sounding mishearings are corrected to these automatically (e.g. "blue mask" -> "Blue Mosque").
 Blue Mosque
 Hagia Sophia
 Istanbul

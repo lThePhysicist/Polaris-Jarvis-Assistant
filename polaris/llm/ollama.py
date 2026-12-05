@@ -141,7 +141,7 @@ class OllamaClient:
                 out = re.sub(r"(?s)^\s*<think>.*?</think>\s*", "", out)
                 log.info("LLM %.1fs", time.time() - t0)
                 return out
-            except urllib.error.HTTPError as e:                  # ör. 500: bellek yetersizliği / model yüklenirken
+            except urllib.error.HTTPError as e:                  # e.g. 500: out of memory / model still loading
                 try:
                     detail = e.read()[:300]
                 except Exception:

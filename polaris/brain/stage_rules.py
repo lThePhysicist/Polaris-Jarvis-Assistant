@@ -25,7 +25,7 @@ _BROWSER = re.compile(r"^\s*open\s+(?:it|this|that|the\s+(?:page|article|story))
 _IMAGES = re.compile(r"^\s*(?:show|get|find|display|bring|give)(?:\s+me)?\s+(?:some\s+|a\s+few\s+)?"
                      r"(?:pictures|photos|images|pics)\s+(?:of|about)\s+(?P<q>.+?)\s*$")
 _LOOKS = re.compile(r"^\s*what\s+(?:does|do|did)\s+(?:an?\s+|the\s+)?(?P<q>.+?)\s+look\s+like\s*$")
-# "Open Claude" sık "open cloud" diye duyuluyor. İstemezsen bu satırı ve aşağıdaki kullanımını sil.
+# "Open Claude" is often heard as "open cloud". Remove this line and its use below if unwanted.
 _CLAUDE = re.compile(r"^\s*(?:open|launch|start|run)\s+(?:the\s+)?(?:cloud|clawed|claud|clode|clod)(?:\s+app)?\s*$")
 
 def _stage_fuzzy(f):

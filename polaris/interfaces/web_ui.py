@@ -62,7 +62,7 @@ def respond(message, chat, state, model, allow_pull, logs):
 
 def build(default_model):
     with gr.Blocks(title="Polaris Agent") as ui:
-        gr.Markdown("## 🛰️ Polaris Agent\nYerel Ollama modeli + web / Reddit / Ollama araçları")
+        gr.Markdown("## 🛰️ Polaris Agent\nLocal Ollama model + web / Reddit / Ollama tools")
         state = gr.State(None)                      # agent_loop message history (incl. tool messages)
         with gr.Row():
             models = _models()

@@ -2,14 +2,14 @@ import difflib
 import re
 from polaris.core.text import fold
 
-# Whisper'ın uyandırma kelimesi yerine sık yazdığı şeyler. Kendi duyduklarını buraya ekleyebilirsin.
+# What Whisper often writes instead of the wake word. Add your own mishearings here.
 ALIASES = {
     "polaris": ("polos", "polis", "pollaris", "polarus", "polaros", "pullers", "polar is", "paul louris",
                 "pol louris", "paul harris", "poll harris", "pola ris", "bolaris", "polarize", "polarise"),
     "jarvis": ("jervis", "jarvus", "javis", "jarves", "jaris", "javas", "jovis", "joves", "joey", "joes", "jaws",
                "charles", "jarvas", "garvis", "gervis", "jarvice", "jarvi", "jarvez", "javes", "jars", "jarvish", "jarviss"),
 }
-# Ses benzerliği kalıpları (ör. Jarvis: j + v + s)
+# Sound-alike patterns (e.g. Jarvis: j + v + s)
 PATTERNS = {
     "jarvis": re.compile(r"^j[a-z]{0,3}v[a-z]{0,2}s$"),
 }
@@ -53,9 +53,9 @@ def extract(text: str, wake_word: str, threshold: float = 0.78):
         if not used:
             continue
         j = i + used
-        if used == 1 and j < len(tokens) and norm[j] in ("is", "iz"):     # "Polar is" gibi bölünmeler
+        if used == 1 and j < len(tokens) and norm[j] in ("is", "iz"):     # splits like "Polar is"
             j += 1
-        while j < len(tokens):                                           # art arda tekrarlanan uyandırma kelimeleri
+        while j < len(tokens):                                           # repeated wake words in a row
             u = _match(norm, j, ww, wsk, aliases, threshold)
             if not u:
                 break

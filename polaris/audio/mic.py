@@ -8,8 +8,8 @@ from polaris.core.events import Level, SpeechStarted
 log = logging.getLogger("polaris.mic")
 SR = 16000
 BLOCK = 512                                  # ~32 ms
-CALIB_BLOCKS = int(1.0 * SR / BLOCK)         # ilk 1 sn: ortam gürültüsünü öğren
-PRE_ROLL = 0.7                               # sn: konuşma başlamadan önceki sesi de kaydet (ilk kelimeler kaybolmasın)
+CALIB_BLOCKS = int(1.0 * SR / BLOCK)         # first 1 s: learn the room noise
+PRE_ROLL = 0.7                               # s: keep audio from before speech starts (so first words aren't lost)
 
 class Listener:
     """Mikrofonu dinler, cümleleri keser, on_utterance(audio) çağırır.
@@ -20,14 +20,14 @@ class Listener:
     def __init__(self, cfg, bus, on_utterance):
         self.cfg, self.bus, self.on_utterance = cfg, bus, on_utterance
         self.paused = False          # True: mikrofonu tamamen yok say
-        self.echo_mode = False       # True: Polaris hoparlörden konuşuyor, sadece araya girmeyi algıla
+        self.echo_mode = False       # True: Polaris is talking, only detect barge-in
         self._stream = None
         self._noise = None
         self._calib = []
         self._recent = deque(maxlen=int(3.0 * SR / BLOCK))
         self._pre = deque(maxlen=int(PRE_ROLL * SR / BLOCK))
-        self._out = 0.0              # hoparlöre giden sesin anlık seviyesi (RMS)
-        self._k = 1.0                # hoparlör -> mikrofon eko katsayısı (kendi kendine öğrenir)
+        self._out = 0.0              # current level going to the speaker (RMS)
+        self._k = 1.0                # speaker -> mic echo gain (learned online)
         self._mute_until = 0.0
         self._reset()
         bus.on(Level, self._on_level)
@@ -35,8 +35,8 @@ class Listener:
     def _reset(self):
         self._buf, self._in_speech, self._run, self._silence, self._peak = [], False, 0, 0, 0.0
         self._barge_run = 0
-        self._voiced = 0             # konuşma sayılan blok sayısı
-        self._rms_hist = []          # cümle boyunca blok seviyeleri (sabit gürültü tespiti için)
+        self._voiced = 0             # blocks counted as speech
+        self._rms_hist = []          # block levels over the utterance (for steady-noise detection)
         self._pre.clear()
 
     def mute_for(self, sec):
@@ -45,7 +45,7 @@ class Listener:
 
     def _on_level(self, e):
         if e.source == "out":
-            self._out = e.value / 5.0          # Player seviyeyi x5 ölçekleyip yayınlıyor
+            self._out = e.value / 5.0          # Player publishes level x5
 
     def _thr(self):
         # capped: background video/TV raised the noise floor so far that a close headset mic barely got through
@@ -83,7 +83,7 @@ class Listener:
         rms = float(np.sqrt(np.mean(x * x)))
         self.bus.emit(Level(min(1.0, rms * 12), "mic"))
 
-        if self._noise is None:                       # kalibrasyon (Polaris konuşurken yapılmaz)
+        if self._noise is None:                       # calibration (not while Polaris talks)
             if self.echo_mode:
                 return
             self._calib.append(rms)
@@ -94,13 +94,13 @@ class Listener:
 
         thr = self._thr()
 
-        if self.echo_mode and not self._in_speech:    # Polaris konuşuyor: eko mu, sen mi?
+        if self.echo_mode and not self._in_speech:    # Polaris is talking: echo or the user?
             self._pre.append(x)
             out = self._out
             gate = max(thr * 2.0, self._k * out * cfg.BARGE_FACTOR)
             if rms > gate:
                 self._barge_run += 1
-                if self._barge_run >= 4:              # ~130 ms eko seviyesinin üstünde = araya girdin
+                if self._barge_run >= 4:              # ~130 ms above echo level = barge-in
                     self._barge_run = 0
                     self._in_speech = True
                     self._buf = list(self._pre)[-16:]
@@ -109,18 +109,18 @@ class Listener:
                     self.bus.emit(SpeechStarted())
             else:
                 self._barge_run = 0
-                if out > 0.01:                        # eko katsayısını öğren (sadece sen konuşmuyorken)
+                if out > 0.01:                        # learn the echo gain (only while the user is silent)
                     self._k = 0.97 * self._k + 0.03 * min(rms / out, 2.0)
             return
 
         if not self._in_speech:
             self._recent.append(rms)
-            if len(self._recent) >= 30:               # gürültü tabanını sürekli güncelle
+            if len(self._recent) >= 30:               # keep tracking the noise floor
                 self._noise = max(0.0005, float(np.percentile(self._recent, 30)))
             self._pre.append(x)
             if rms > thr:
                 self._run += 1
-                if self._run >= 3:                    # ~100 ms ardışık ses = konuşma başladı
+                if self._run >= 3:                    # ~100 ms of consecutive voice = speech started
                     self._in_speech = True
                     self._buf = list(self._pre)
                     self._silence, self._peak, self._voiced = 0, rms, self._run
@@ -134,8 +134,8 @@ class Listener:
         self._rms_hist.append(rms)
         if rms > thr:
             self._voiced += 1
-        self._peak = max(self._peak * 0.995, rms)     # konuşma zirvesi (yavaş sönen)
-        quiet = rms < max(thr, 0.22 * self._peak)     # zirvenin %22'si (~-13 dB); %35 son kelimeleri kesiyordu, %15 arka plan sesinde hiç bitmiyordu
+        self._peak = max(self._peak * 0.995, rms)     # speech peak (slow decay)
+        quiet = rms < max(thr, 0.22 * self._peak)     # 22 % of peak (~-13 dB); 35 % cut off last words, 15 % never ended with background sound
         self._silence = self._silence + 1 if quiet else 0
         dur = len(self._buf) * BLOCK / SR
         if self._silence * BLOCK / SR > self._end_silence(dur) or dur > cfg.MAX_UTTERANCE:
@@ -145,13 +145,13 @@ class Listener:
         audio = np.concatenate(self._buf)
         voiced_s = self._voiced * BLOCK / SR
         hist = np.array(self._rms_hist) if self._rms_hist else np.zeros(1)
-        cv = float(hist.std() / (hist.mean() + 1e-9))      # konuşma dalgalıdır, fan/müzik düzdür
+        cv = float(hist.std() / (hist.mean() + 1e-9))      # speech fluctuates, fans/music are flat
         self._reset()
         if dur < self.cfg.MIN_UTTERANCE or voiced_s < self.cfg.MIN_VOICED:
             log.debug("kısa gürültü atıldı (%.2fs, konuşma %.2fs)", dur, voiced_s)
             return
         if dur >= self.cfg.MAX_UTTERANCE - 0.1 and cv < 0.4:
-            self._noise = max(self._noise, float(np.percentile(hist, 30)))     # sabit gürültüye uyum sağla
+            self._noise = max(self._noise, float(np.percentile(hist, 30)))     # adapt to steady noise
             log.info("sabit gürültü atıldı, eşik %.4f'e yükseldi", self._thr())
             return
         self.on_utterance(audio)

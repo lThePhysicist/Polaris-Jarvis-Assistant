@@ -39,7 +39,7 @@ class WakeDetected:
 
 @dataclass
 class Card:
-    data: dict                     # sahne kartı (kind: answer | research | news | images | stat | _nav)
+    data: dict                     # stage card (kind: answer | research | news | images | stat | _nav)
 
 class Bus:
     """Basit olay yolu: emit edilen olay, o tipe abone herkese aynı thread'de iletilir."""

@@ -21,7 +21,7 @@ _UA = "JarvisDesktopAssistant/1.0 (personal desktop assistant)"
 CACHE = os.path.join(os.path.expanduser("~"), ".jarvis_cache", "tiles")
 W, H, COLS, ROWS = 1024, 640, 6, 5
 MAXZ = 19
-# (ad, adres, alt alan adları, açık renkli harita mı: True ise ters çevrilir)
+# (name, address, subdomains, light map?: inverted if True)
 SOURCES = [("osm", "https://tile.openstreetmap.org/{z}/{x}/{y}.png", "", True)]
 _LEVELS = {"street": 17, "building": 18, "block": 16, "neighborhood": 15, "district": 14, "city": 11,
            "region": 8, "country": 5, "world": 2}

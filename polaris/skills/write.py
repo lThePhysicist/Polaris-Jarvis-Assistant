@@ -64,11 +64,11 @@ class WriteDocument(Skill):
             if research:
                 self.notify("Searching the web...")
                 if output == "say":
-                    imgs_future = pool.submit(websearch.images, topic, 4)          # görseller paralel gelsin
+                    imgs_future = pool.submit(websearch.images, topic, 4)          # fetch images in parallel
                 results = websearch.search(topic)
                 if not results:
                     return Result(False, "I couldn't reach the web. Check your internet connection.")
-                pages = 0 if not llm_ok else (2 if output == "say" else 3)         # model yoksa sadece arama özetleri
+                pages = 0 if not llm_ok else (2 if output == "say" else 3)         # no model: search summaries only
                 for r in results:
                     text = websearch.fetch(r.get("href", "")) if len(sources) < pages else ""
                     sources.append({"title": r.get("title", ""), "url": r.get("href", ""),

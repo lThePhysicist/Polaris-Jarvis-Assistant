@@ -30,7 +30,7 @@ _ASPECT_RE = re.compile(
     r"(?P<a>history|economy|population|culture|geography|climate|food|cuisine|government|politics|language|religion|"
     r"sports|tourism|attractions|landmarks|famous\s+people)\s+of\s+(?P<q>.+?)\s*$")
 
-# Devam soruları (güncel konu varsa): daha fazla detay, örnek, nasıl çalışır, neden, sade anlatım, tarih
+# Follow-ups (when there is a current topic): more detail, example, how it works, why, simpler, history
 _FACETS = [
     (r"^(?:tell\s+me\s+more|more|go\s+deeper|read\s+more|explain\s+(?:it\s+)?more|(?:in|with)\s+more\s+detail|elaborate|"
      r"explain\s+(?:it\s+)?in\s+detail|give\s+me\s+(?:more\s+)?details?|explain\s+(?:it\s+)?(?:further|deeper))"
@@ -75,7 +75,7 @@ class SmartRules:
         self._remember(plan)
         return plan
 
-    # ---------- bağlam ----------
+    # ---------- context ----------
     def _facet(self, text):
         if not self.ctx.topic:
             return None
@@ -210,13 +210,13 @@ class SmartRules:
             return V("mode", "inspect" if "insp" in f else "holo")
         return None
 
-    # ---------- özel kalıplar ----------
+    # ---------- special patterns ----------
     def _special(self, text):
         ctx = self.ctx
         raw, f, _ = _clean(text)
 
         m = re.match(r"^\s*(?:i\s+said|i\s+meant|i\s+mean|i\s+was\s+saying)\s+(?P<q>.+?)\s*$", f)
-        if m and ctx.last_action:                                     # düzeltme: son komutu yeni konuyla tekrarla
+        if m and ctx.last_action:                                     # correction: redo the last command with the new topic
             a, q = ctx.last_action, _g(raw, m, "q")
             key = next((k for k in ("topic", "place", "query") if k in a.args), None)
             if key:
@@ -397,7 +397,7 @@ class SmartRules:
             off = (m.group("v") or "") in ("disable", "stop", "turn off") or m.group("s") == "off"
             return Plan(actions=[Action("ui.hands", {"on": not off})])
 
-        # sahne: komutlar (boyut, genel bakış, kart kapat, temizle, tam ekran, karşılaştır, kart N)
+        # stage: commands (size, overview, close card, clear, full screen, compare, card N)
         U = lambda a, **kw: Plan(actions=[Action("ui.view", dict(action=a, **kw))])
         SURF = r"(?:it|this|them|the\s+(?:cards?|pages?|stage|screen|panels?|windows?)|cards|pages|panels|everything)"
         if re.search(r"^\s*make\s+" + SURF + r"\s+(?:smaller|tinier)\s*$|^\s*(?:shrink|minimi[sz]e)\s+(?:the\s+)?(?:cards?|pages?|panels?)\s*$", f):
@@ -439,7 +439,7 @@ class SmartRules:
                 return Plan(actions=[Action("images.show", {"topic": re.sub(r"(?i)\b(?:pictures?|photos?|images?)\s+of\s+|\s+(?:pictures?|photos?|images?)\b", "", q).strip()})])
             return Plan(actions=[Action("research.quick", {"topic": q})])
 
-        # sahne: aç/kapat, kart gezinme
+        # stage: open/close, card navigation
         toks = f.split()
         if "stage" in toks and len(toks) <= 7 and toks[0] not in ("what", "how", "why", "who", "where", "which", "is", "are"):
             return Plan(actions=[Action("ui.stage", {"visible": "false" if any(t in _HIDE_W for t in toks) else "true"})])
@@ -632,7 +632,7 @@ class SmartRules:
         if m:
             return Plan(actions=[Action("nav.route", {"target": _g(raw, m, "q"), "mode": "driving"})])
 
-        # harita: zoom, kaydırma, yere git
+        # map: zoom, pan, go to place
         m = re.match(r"^\s*zoom\s+(?:in\s+|out\s+)?(?:to|on|into|onto|at|towards?)\s+(?:the\s+)?(?P<q>.+?)\s*$", f)
         if m:
             return self._map(_g(raw, m, "q"))
@@ -659,7 +659,7 @@ class SmartRules:
         if m and ctx.map:
             return Plan(actions=[Action("map.pan", {"direction": _DIRS[m.group("d")]})])
 
-        # YouTube: doğrudan video aç
+        # YouTube: open a video directly
         m = re.match(r"^\s*(?:play|watch|open|put\s+on|start)\s+(?P<q>.+?)\s+(?:on|from|in)\s+youtube\s*$", f)
         if m and not re.match(r"^(?:the\s+)?(?:first|second|third|fourth|fifth|top|1st|2nd|3rd)\s+(?:video|result|one)\s*$",
                               fold(_g(raw, m, "q"))):
@@ -677,19 +677,19 @@ class SmartRules:
         if re.match(r"^\s*(?:open|turn\s+on|start)\s+(?:the\s+|my\s+)?(?:camera|webcam)\s*$", f):
             return Plan(actions=[Action("face.scan")])
 
-        # canlı kameralar
+        # live cameras
         m = re.match(r"^\s*(?:show|open|get|find|display|bring\s+up)(?:\s+me)?\s+(?:some\s+|the\s+|a\s+few\s+)?(?:live\s+|public\s+)?"
                      r"(?:street\s+|traffic\s+|city\s+)?(?:cameras?|webcams?|cams?)(?:\s+(?:in|at|of|from|near|on|around|for))?\s*(?P<q>.*?)\s*$", f)
         if m:
             return Plan(actions=[Action("cams.show", {"place": _g(raw, m, "q")})])
 
-        # bir konunun belirli yönü: "history of X", "economy of X" ...
+        # a specific aspect of a topic: "history of X", "economy of X" ...
         m = _ASPECT_RE.match(f)
         if m:
             return Plan(actions=[Action("research.deeper", {"topic": _g(raw, m, "q"), "facet": "more",
                                                             "focus": re.sub(r"\s+", " ", m.group("a"))})])
 
-        # imleç: kaydır, tıkla
+        # cursor: scroll, click
         m = re.match(r"^\s*scroll\s+(?P<d>up|down)(?:\s+(?P<a>a\s+bit|a\s+little|a\s+lot|more|to\s+the\s+top|to\s+the\s+bottom|to\s+top|to\s+bottom))?\s*$", f)
         if m:
             return Plan(actions=[Action("pointer.scroll", {"direction": m.group("d"), "amount": m.group("a") or "bit"})])
@@ -720,7 +720,7 @@ class SmartRules:
         if m:
             return self._map(_g(raw, m, "q") if m.group("q") else "")
 
-        if not _NO_RESEARCH.search(f):                                 # anında araştırma
+        if not _NO_RESEARCH.search(f):                                 # instant research
             m = _R_VERB.match(f)
             if m and len(_g(raw, m, "q")) >= 3:
                 return Plan(actions=[Action("research.quick", {"topic": _g(raw, m, "q")})])

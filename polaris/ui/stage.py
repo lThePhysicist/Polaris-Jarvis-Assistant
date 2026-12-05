@@ -30,11 +30,11 @@ class StageWindow(QMainWindow):
 
         self._ready, self._queue = False, []
         self._state, self._last_activity = "idle", time.time()
-        self._lvl = [0.0, 0.0]                                  # [mikrofon, hoparlör]
+        self._lvl = [0.0, 0.0]                                  # [mic, speaker]
         self._sent = (-1.0, -1.0)
 
         self.view.loadFinished.connect(self._on_loaded)
-        self.view.titleChanged.connect(self._on_title)          # JS -> Python kanalı (Esc, log)
+        self.view.titleChanged.connect(self._on_title)          # JS -> Python channel (Esc, log)
         self.view.load(QUrl.fromLocalFile(str(Path(__file__).with_name("stage.html"))))
         QShortcut(QKeySequence("Esc"), self, activated=self.hide_stage)
 
@@ -55,7 +55,7 @@ class StageWindow(QMainWindow):
         self._idle_timer.timeout.connect(self._check_idle)
         self._idle_timer.start(1000)
 
-    # ---- açma / kapama ----
+    # ---- open / close ----
     def show_stage(self):
         self._last_activity = time.time()
         self.showFullScreen()
@@ -72,14 +72,14 @@ class StageWindow(QMainWindow):
 
     def hideEvent(self, e):
         super().hideEvent(e)
-        self._js("P.pause(true)")                               # gizliyken çizim durur
+        self._js("P.pause(true)")                               # stop drawing while hidden
         self.visibility_changed.emit(False)
 
     def closeEvent(self, e):
         e.ignore()
         self.hide_stage()
 
-    # ---- JS köprüsü ----
+    # ---- JS bridge ----
     def _on_loaded(self, ok):
         self._ready = bool(ok)
         if ok:
@@ -137,7 +137,7 @@ class StageWindow(QMainWindow):
     def _flush_level(self):
         if not (self.isVisible() and self._ready):
             return
-        cur = (round(self._lvl[0] * 40) / 40, round(self._lvl[1] * 40) / 40)    # sadece değişince gönder
+        cur = (round(self._lvl[0] * 40) / 40, round(self._lvl[1] * 40) / 40)    # send only on change
         if cur != self._sent:
             self._sent = cur
             self._js(f"P.level({cur[0]:.3f},{cur[1]:.3f})")

@@ -5,7 +5,7 @@ from polaris.skills.base import Skill, Result
 
 log = logging.getLogger("polaris.deeper")
 
-# facet: (kart etiketi, LLM talimatı, görsel arama ipucu)
+# facet: (card label, LLM instruction, image search hint)
 _FACETS = {
     "more": ("Detail", "Explain this in more detail: the key concepts, how it works and why it matters.", ""),
     "examples": ("Examples", "Give three concrete, easy-to-picture examples, each in one or two sentences.", "examples"),

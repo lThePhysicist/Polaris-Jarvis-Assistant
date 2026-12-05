@@ -8,7 +8,7 @@ class Action:
 
 @dataclass
 class Plan:
-    say: str = ""                          # beceri gerekmiyorsa söylenecek cevap
+    say: str = ""                          # reply to speak when no skill is needed
     actions: list = field(default_factory=list)
 
 class Brain(Protocol):

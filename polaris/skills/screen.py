@@ -20,7 +20,7 @@ class ReadScreen(Skill):
 
     def run(self, args):
         mode = (args.get("mode") or "summary").lower()
-        self.on_stage(False)                                   # tam ekran sahne kendini çekmesin
+        self.on_stage(False)                                   # keep the stage out of its own screenshot
         time.sleep(0.9)
         from polaris.skills.keyinput import grab as _grab
         img = _grab()
