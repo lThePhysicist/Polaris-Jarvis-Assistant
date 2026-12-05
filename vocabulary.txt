@@ -1,0 +1,23 @@
+# Her satıra bir özel isim yaz. Kaydedince yeniden başlatmadan geçerli olur.
+# Yanlış duyulan benzer kelimeler otomatik bunlara düzeltilir (ör. "blue mask" -> "Blue Mosque").
+Blue Mosque
+Hagia Sophia
+Istanbul
+Duzce
+Claude
+Spotify
+WhatsApp
+Jarvis
+Ollama
+quantum mechanics
+# Places
+Beşiktaş
+Kadıköy
+İstiklal
+Beyoğlu
+Üsküdar
+Taksim
+Madrid
+Kaunas
+Panevėžys
+Vilnius

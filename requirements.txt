@@ -1,0 +1,14 @@
+PySide6==6.11.3   # 6.12.0 + Python 3.11: drawing calls leak None refs -> crash
+sounddevice
+numpy
+faster-whisper
+pyttsx3
+pynput
+pillow
+ddgs
+trafilatura
+psutil
+openwakeword
+rapidocr-onnxruntime
+piper-tts          # Linux: natural voice (Windows uses piper.exe)
+jeepney            # D-Bus client for the polaris-shell GNOME extension (Wayland)

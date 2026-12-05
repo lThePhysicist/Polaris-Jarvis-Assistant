@@ -1,0 +1,7 @@
+{
+  "uuid": "polaris-shell@polaris",
+  "name": "Polaris shell bridge",
+  "description": "Lets the Polaris/Jarvis voice assistant list and move windows, take screenshots, use the clipboard and send keys on Wayland (D-Bus /org/polaris/Shell).",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "version": 1
+}
